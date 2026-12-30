@@ -129,15 +129,16 @@ export class Crew {
   }
   reset() { this.stop(); this.size(); this.rects.clear(); this.rings = []; this.dust = []; this.jobs = []; this.sets = []; this.neon = []; this.gather = this.end = Infinity; this.roam = false; this.head = null; this.t = 0 }
   loop(step) { // step returns false when it is over
-    const began = performance.now(); let last = 0, pace = 16; this.active = true
+    const began = performance.now(); let last = 0, pace = 16; const mine = this.turn = {}; this.active = true
     const tick = () => {
+      if (this.turn !== mine) return // a newer show has started, or this one was stopped
       this.t = (performance.now() - began) / 1000; pace += (Math.min(200, (this.t - last) * 1000) - pace) * .08; last = this.t
       this.light = pace > 30 // a slow computer gets less blur instead of a jerky show
-      if (step(this.t) !== false && this.active) this.raf = requestAnimationFrame(tick)
+      if (step(this.t) !== false && this.turn === mine) this.raf = requestAnimationFrame(tick)
     }
     tick()
   }
-  clear() { cancelAnimationFrame(this.raf); this.active = false; this.cancel = null; this.g.setTransform(1, 0, 0, 1, 0, 0); this.g.clearRect(0, 0, this.c.width, this.c.height) }
+  clear() { cancelAnimationFrame(this.raf); this.turn = null; this.active = false; this.cancel = null; this.g.setTransform(1, 0, 0, 1, 0, 0); this.g.clearRect(0, 0, this.c.width, this.c.height) }
   // Runs a plan. Everything lands exactly once, even when it is stopped early.
   run(plan, { all = false, head = null, onStart = () => {}, onLand = () => {}, onStage = () => {}, onTick = () => {}, tail = .5 } = {}) {
     this.reset(); Object.assign(this, plan, { head }); if (plan.gather < Infinity) tail = 0
