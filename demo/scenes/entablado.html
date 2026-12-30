@@ -1,0 +1,25 @@
+<!doctype html><html><head><style>body{margin:0;background:#ff5c45;overflow:hidden}canvas{display:block}</style></head><body><script type="module">
+import * as T from '/lib/three/three.module.js'
+const r = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true })
+r.setSize(E.W, E.H); r.shadowMap.enabled = true; r.shadowMap.type = T.PCFShadowMap; document.body.append(r.domElement)
+const red = new T.Color('#ff5c45'), plum = new T.Color('#241a2e'), scene = new T.Scene(); scene.background = red.clone()
+const cam = new T.PerspectiveCamera(30, E.W / E.H, .1, 100)
+const box = (w, h, d, rad) => { const s = new T.Shape(), x = -w / 2, y = -h / 2; s.moveTo(x + rad, y); s.lineTo(x + w - rad, y); s.absarc(x + w - rad, y + rad, rad, -Math.PI / 2, 0); s.lineTo(x + w, y + h - rad); s.absarc(x + w - rad, y + h - rad, rad, 0, Math.PI / 2); s.lineTo(x + rad, y + h); s.absarc(x + rad, y + h - rad, rad, Math.PI / 2, Math.PI); s.lineTo(x, y + rad); s.absarc(x + rad, y + rad, rad, Math.PI, Math.PI * 1.5); const g = new T.ExtrudeGeometry(s, { depth: d, bevelSize: .05, bevelThickness: .05, bevelSegments: 5, curveSegments: 14 }); g.translate(0, 0, -d / 2); return g }
+const group = new T.Group(); scene.add(group)
+const bars = [[3, 1.09, 0, '#ff5c45'], [2, 0, -.5, '#f3e9dc'], [3, -1.09, 0, '#3fc1b0']].map(([w, y, x, col]) => {
+  const m = new T.Mesh(box(w - .1, .71, .7, .2), new T.MeshStandardMaterial({ color: col, roughness: .38 })); m.castShadow = m.receiveShadow = true; m.position.set(x, y, 0); group.add(m); return m
+})
+const floor = new T.Mesh(new T.PlaneGeometry(80, 80), new T.MeshStandardMaterial({ color: plum, roughness: .9 })); floor.rotation.x = -Math.PI / 2; floor.position.y = -2.1; floor.receiveShadow = true; scene.add(floor)
+scene.add(new T.HemisphereLight('#fff1e0', '#3a2748', 1.7))
+const key = new T.SpotLight('#fff0d8', 420, 40, .42, .6); key.position.set(4, 9, 8); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.radius = 6; scene.add(key, key.target)
+const bits = Array.from({ length: 70 }, (_, i) => { const m = new T.Mesh(box(.3 + E.rand(i) * .3, .1, .08, .04), new T.MeshStandardMaterial({ color: ['#ff5c45', '#f3e9dc', '#3fc1b0', '#ffc46b'][i % 4], roughness: .5 })); scene.add(m); return m })
+window.frame = t => {
+  const dark = E.prog(t, 0, .5, E.ease.out); scene.background.copy(red).lerp(plum, dark); scene.fog = new T.Fog(scene.background, 14, 34)
+  bars.forEach((b, i) => { const p = E.prog(t, i * .1, .62 + i * .1, E.ease.back); b.position.y = [1.09, 0, -1.09][i] + (1 - p) * 7; b.rotation.z = (1 - p) * (i - 1.4) * .9 })
+  group.rotation.y = E.lerp(-Math.PI * 1.75, 0, E.prog(t, .1, 2.35, E.ease.out)); group.rotation.x = .25 * (1 - E.prog(t, 1, 2.35, E.ease.inOut))
+  const pull = E.prog(t, 0, 2.4, E.ease.inOut); cam.position.set(E.lerp(-3, 0, pull), E.lerp(2.4, 0, pull), E.lerp(8.500, 15, pull)); cam.lookAt(0, 0, 0)
+  bits.forEach((m, i) => { const a = E.rand(i + 9) * 6.28, d = E.prog(t, .1, 2.6, E.ease.out) * (3 + E.rand(i + 40) * 8); m.position.set(Math.cos(a) * d, Math.sin(a) * d * .55 + .4, -1 - E.rand(i + 70) * 5); m.rotation.set(t * 2 + i, t * (1 + E.rand(i)), i); m.scale.setScalar(E.prog(t, .1, .4) * (1 - E.prog(t, 1.9, 2.45, E.ease.in)) + .0001) })
+  floor.material.color.copy(red).lerp(plum, dark); floor.material.transparent = true; floor.material.opacity = 1 - E.prog(t, 1.9, 2.45)
+  r.render(scene, cam)
+}
+</script></body></html>

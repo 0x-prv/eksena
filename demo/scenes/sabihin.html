@@ -1,0 +1,26 @@
+<!doctype html><html><head><style>
+body{margin:0;background:#f3e9dc;color:#241a2e;font:750 104px system-ui,sans-serif;letter-spacing:-.03em;overflow:hidden}
+#cam{position:absolute;inset:0;transform-origin:960px 540px}
+#bar{position:absolute;left:210px;top:430px;width:1500px;height:220px;border-radius:44px;background:#fffaf2;box-shadow:0 30px 70px #7b563340}
+#txt{position:absolute;left:290px;top:430px;line-height:212px;white-space:pre}
+#caret{display:inline-block;width:9px;height:112px;background:#ff5c45;vertical-align:-18px;margin-left:8px}
+#send{position:absolute;left:1524px;top:470px;width:140px;height:140px;border-radius:50%;background:#ff5c45}
+#send svg{position:absolute;inset:34px}
+#fill{position:absolute;left:1594px;top:540px;width:2px;height:2px;border-radius:50%;background:#3fc1b0}
+</style></head><body><div id="cam"><div id="bar"></div><div id="txt"><span id="s"></span><span id="caret"></span></div>
+<div id="send"><svg viewBox="0 0 24 24" fill="none" stroke="#fffaf2" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V4M5 11l7-7 7 7"/></svg></div></div><div id="fill"></div><script>
+const $ = i => document.getElementById(i), msg = 'Gawan mo ako ng video'
+window.frame = t => {
+  const inn = E.prog(t, 0, .45, E.ease.back)
+  $('bar').style.transform = `scaleX(${E.lerp(.15, 1, inn)})`
+  $('bar').style.opacity = E.prog(t, 0, .12)
+  const typed = E.prog(t, .28, 1.5)
+  $('s').textContent = msg.slice(0, Math.floor(typed * msg.length + .001))
+  $('txt').style.opacity = E.prog(t, .2, .3)
+  $('caret').style.opacity = typed < 1 || t % .5 < .25 ? 1 : 0
+  const press = E.prog(t, 1.72, 1.84, E.ease.out) - E.prog(t, 1.84, 2, E.ease.out)
+  $('send').style.transform = `scale(${E.prog(t, .3, .7, E.ease.back) * (1 - .22 * press)})`
+  $('cam').style.transform = `scale(${E.lerp(1, 1.07, E.prog(t, 0, 2.5, E.ease.inOut))})`
+  $('fill').style.transform = `scale(${E.prog(t, 1.98, 2.5, E.ease.in) * 1950})`
+}
+</script></body></html>

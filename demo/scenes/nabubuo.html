@@ -1,0 +1,29 @@
+<!doctype html><html><head><style>
+body{margin:0;background:#3fc1b0;overflow:hidden;color:#122e2b;font:800 124px/1 system-ui,sans-serif;letter-spacing:-.035em}
+canvas{position:absolute;inset:0}#h{position:absolute;left:150px;top:128px;white-space:nowrap}#h span{display:inline-block;margin-right:32px}
+</style></head><body><canvas id="c"></canvas><div id="h"><span>Panoorin</span><span>habang</span><span>nabubuo</span></div><script>
+const c = document.getElementById('c'), g = c.getContext('2d'); c.width = E.W; c.height = E.H
+const rows = [[.3, .24, .34, .12], [.16, .4, .2, .24], [.4, .18, .42], [.24, .34, .42]], pal = ['#ff5c45', '#f3e9dc', '#241a2e', '#ffc46b']
+const clips = []
+rows.forEach((r, y) => { let x = 150; r.forEach((w, i) => { const W = w * 1620; clips.push({ x, y: 380 + y * 148, w: W - 14, k: clips.length, col: pal[(y * 3 + i) % 4] }); x += W }) })
+window.frame = t => {
+  g.clearRect(0, 0, E.W, E.H)
+  const zoom = E.prog(t, 1.95, 2.5, E.ease.in)
+  for (const q of clips) {
+    const s = .06 + q.k * .075, a = 6.28 * E.rand(q.k + 3)
+    for (let ghost = 4; ghost >= 0; ghost--) { // soft trail behind a moving clip
+      const p = E.prog(t - ghost * .014, s, s + .55, E.ease.outExpo)
+      if (p <= 0) continue
+      const x = E.lerp(q.x + Math.cos(a) * 1500, q.x, p), y = E.lerp(q.y + Math.sin(a) * 1100, q.y, p)
+      g.save(); g.globalAlpha = ghost ? .13 * (1 - p) * 3 : 1
+      g.translate(x + q.w / 2, y + 60); g.rotate((1 - p) * (E.rand(q.k) - .5) * 3)
+      g.fillStyle = q.col; g.beginPath(); g.roundRect(-q.w / 2, -60, q.w, 120, 24); g.fill(); g.restore()
+    }
+  }
+  const hx = E.lerp(150, 1770, E.prog(t, .9, 2.4, E.ease.inOut)), on = E.prog(t, .75, .95, E.ease.out)
+  g.fillStyle = '#fffaf2'; g.fillRect(hx - 5, 340, 10, 640 * on); g.beginPath(); g.arc(hx, 340, 26 * on, 0, 7); g.fill()
+  document.querySelectorAll('#h span').forEach((w, i) => { const p = E.prog(t, .15 + i * .14, .7 + i * .14, E.ease.outExpo); w.style.transform = `translateY(${(1 - p) * 130}px)`; w.style.opacity = E.clamp(p * 2) })
+  g.save(); g.fillStyle = '#ff5c45'; g.beginPath(); g.arc(hx, 660, zoom * 2100, 0, 7); g.fill(); g.restore()
+  document.getElementById('h').style.opacity = 1 - E.prog(t, 2.2, 2.4)
+}
+</script></body></html>

@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Eksena</title>
+<link rel="icon" href="logo.svg"><link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <img src="logo.svg" alt="" width="26" height="26"><strong class="brand">Eksena</strong>
+  <select id="projects" aria-label="Project"></select>
+  <button id="new" class="quiet">New project</button>
+  <span class="grow"></span>
+  <button id="agent" class="agent"><i></i><span></span></button>
+  <button id="export" class="primary">Export MP4</button>
+</header>
+<main>
+  <aside>
+    <nav role="tablist">
+      <button role="tab" data-tab="activity" aria-selected="true">Activity</button>
+      <button role="tab" data-tab="code" aria-selected="false">Code</button>
+      <button role="tab" data-tab="assets" aria-selected="false">Assets</button>
+    </nav>
+    <section id="activity"></section>
+    <section id="code" hidden><div id="codename"></div><pre id="codetext" tabindex="0"></pre></section>
+    <section id="assets" hidden></section>
+  </aside>
+  <div id="view">
+    <div id="fit"><div id="stage"></div></div>
+    <div id="empty" hidden></div>
+    <div id="problem" role="alert" hidden></div>
+  </div>
+</main>
+<footer>
+  <div id="bar">
+    <button id="home" class="icon" aria-label="Go to start"><svg viewBox="0 0 16 16"><path d="M3 3h2v10H3zM13 3v10L6 8z"/></svg></button>
+    <button id="play" class="icon big" aria-label="Play"></button>
+    <output id="clock"></output>
+    <span class="grow"></span>
+    <label><input type="checkbox" id="follow" checked> Follow Claude</label>
+    <span id="spec"></span>
+  </div>
+  <div id="timeline"><div id="names"></div><div id="lanes"><div id="ruler"></div><div id="rows"></div><div id="head"></div></div></div>
+</footer>
+<dialog id="connect">
+  <h2>Connect Claude</h2>
+  <p>Claude works in this editor through your own Claude account. You only set this up once.</p>
+  <h3>Claude Code</h3>
+  <p>Run this in your terminal, then start Claude Code.</p>
+  <div class="copy"><code id="cmd"></code><button>Copy</button></div>
+  <h3>Claude desktop app</h3>
+  <p>Open Settings, Developer, Edit Config. Add this to the file, then restart the app.</p>
+  <div class="copy"><code id="conf"></code><button>Copy</button></div>
+  <h3>Then ask for a video</h3>
+  <div class="copy"><code>Use Eksena to make a 10 second video about my coffee shop.</code><button>Copy</button></div>
+  <form method="dialog"><button class="primary">Done</button></form>
+</dialog>
+<dialog id="create">
+  <form method="dialog">
+    <h2>New project</h2>
+    <label>Title <input id="title" required maxlength="80" autocomplete="off"></label>
+    <fieldset><legend>Shape</legend>
+      <label><input type="radio" name="size" value="1920x1080" checked> Wide, YouTube</label>
+      <label><input type="radio" name="size" value="1080x1920"> Tall, Reels and TikTok</label>
+      <label><input type="radio" name="size" value="1080x1080"> Square, feed post</label>
+    </fieldset>
+    <div class="row"><button value="cancel" formnovalidate class="quiet">Cancel</button><button value="ok" class="primary">Create</button></div>
+  </form>
+</dialog>
+<dialog id="exporting"><h2></h2><progress max="1" value="0"></progress><p></p><div class="row"></div></dialog>
+<script type="module" src="app.js"></script>
+</body>
+</html>

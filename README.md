@@ -1,1 +1,40 @@
-# eksena
+# Eksena
+
+Video editor na kinakabitan ni Claude. Bawat eksena ay code, at napapanood mo habang binubuo.
+
+## Kailangan
+- [Node.js](https://nodejs.org) 20 pataas
+- Google Chrome o Microsoft Edge
+- Claude Code o Claude desktop app, gamit ang sarili mong account
+
+## Pag-install
+Buksan ang terminal sa folder na ito:
+
+```bash
+npm install
+```
+
+```bash
+npm start
+```
+
+Bubukas ang editor sa http://127.0.0.1:4321. Pindutin ang **Connect Claude** at sundin ang nakasulat. Pagkatapos, sabihin kay Claude: "Gamitin mo ang Eksena at gawan ako ng 10 segundong video tungkol sa kapihan ko."
+
+## Nasaan ang mga gawa ko?
+Nasa folder na `Eksena` sa home folder mo. Bawat project ay may `scenes`, `assets` at `exports` (nandito ang mga MP4).
+
+## Mga setting (environment variables)
+`EKSENA_PORT`, `EKSENA_HOME`, `EKSENA_CHROME`, `EKSENA_FFMPEG`
+
+## Mga bahagi
+- `src/mcp.js`: ang ginagamit ni Claude (MCP)
+- `src/ops.js`: lahat ng puwedeng gawin sa project
+- `src/render.js`: preview pictures at MP4 export
+- `src/guide.js`: ang itinuturo kay Claude tungkol sa paggawa ng eksena
+- `web/`: ang editor
+- `demo/`: ang sample video at ang gumawa ng music nito
+
+Mga test: `npm test`
+
+## Mga gamit na gawa ng iba
+Three.js, MCP SDK at zod (MIT), Puppeteer (Apache-2.0), ffmpeg (GPL; kung ipamimigay o ibebenta ang app nang kasama ito, sundin ang lisensya nito).

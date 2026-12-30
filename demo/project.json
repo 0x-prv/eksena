@@ -1,0 +1,16 @@
+{
+  "title": "Ikaw ang may eksena", "width": 1920, "height": 1080, "fps": 30, "audio": "tema.wav",
+  "scenes": [
+    { "id": "sabihin", "title": "Sabihin mo", "duration": 2.5, "rev": 1, "parts": [
+      { "track": "visuals", "label": "message bar", "start": 0, "end": 1.98 }, { "track": "visuals", "label": "teal wipe", "start": 1.98, "end": 2.5 },
+      { "track": "text", "label": "Gawan mo ako ng video", "start": 0.28, "end": 2.2 }, { "track": "camera", "label": "slow push in", "start": 0, "end": 2.5 } ] },
+    { "id": "nabubuo", "title": "Nabubuo", "duration": 2.5, "rev": 1, "parts": [
+      { "track": "visuals", "label": "clips fly in", "start": 0.06, "end": 1.6 }, { "track": "visuals", "label": "red wipe", "start": 1.95, "end": 2.5 },
+      { "track": "text", "label": "Panoorin habang nabubuo", "start": 0.15, "end": 2.4 } ] },
+    { "id": "entablado", "title": "Entablado", "duration": 2.5, "rev": 1, "parts": [
+      { "track": "visuals", "label": "3D bars land", "start": 0, "end": 0.85 }, { "track": "visuals", "label": "confetti", "start": 0.85, "end": 2.45 },
+      { "track": "camera", "label": "pull back", "start": 0, "end": 2.4 }, { "track": "light", "label": "stage light", "start": 0, "end": 2.5 } ] },
+    { "id": "pangwakas", "title": "Pangwakas", "duration": 3, "rev": 1, "parts": [
+      { "track": "visuals", "label": "logo slides left", "start": 0, "end": 0.75 }, { "track": "text", "label": "Eksena", "start": 0.42, "end": 3 } ] }
+  ]
+}

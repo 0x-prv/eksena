@@ -1,0 +1,24 @@
+{
+  "name": "eksena",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A video editor that Claude can drive: every scene is code, and you watch it being built.",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node src/server.js --open",
+    "mcp": "node src/mcp.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "puppeteer-core": "^26.3.0",
+    "three": "^0.188.0",
+    "zod": "^4.6.7"
+  },
+  "optionalDependencies": {
+    "ffmpeg-static": "^5.3.0"
+  }
+}

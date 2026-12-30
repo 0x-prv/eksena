@@ -1,0 +1,12 @@
+<!doctype html><meta charset="utf-8"><title>Render</title>
+<style>body{margin:0;background:#000;overflow:hidden}#stage{position:relative;overflow:hidden}</style>
+<div id="stage"></div>
+<script type="module">
+import { Player } from './player.js'
+window.sceneErrors = []
+const player = new Player(document.getElementById('stage'), { onError: (id, m) => { const s = `${id}: ${m}`; if (!sceneErrors.includes(s) && sceneErrors.length < 20) sceneErrors.push(s) } })
+const id = new URLSearchParams(location.search).get('project')
+await player.setProject(await (await fetch(`/p/${encodeURIComponent(id)}/project`)).json())
+window.seekTo = t => player.seek(t)
+window.playerReady = true
+</script>

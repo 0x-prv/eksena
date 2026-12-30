@@ -1,0 +1,18 @@
+<!doctype html><html><head><style>
+body{margin:0;background:#241a2e;overflow:hidden;color:#f3e9dc;font-family:system-ui,sans-serif}
+.b{position:absolute;height:110px;border-radius:30px}
+#w{position:absolute;left:800px;top:352px;font-size:260px;font-weight:800;letter-spacing:-.055em;line-height:1;overflow:hidden;padding:0 20px 50px 0}#w span{display:inline-block}
+#g{position:absolute;left:812px;top:640px;font-size:68px;font-weight:500;color:#cdbfd4}
+</style></head><body><div class="b" style="background:#ff5c45"></div><div class="b" style="background:#f3e9dc"></div><div class="b" style="background:#3fc1b0"></div>
+<div id="w"></div><div id="g">Ikaw ang may eksena.</div><script>
+const b = [...document.querySelectorAll('.b')], w = document.getElementById('w')
+w.innerHTML = [...'Eksena'].map(c => `<span>${c}</span>`).join('')
+const L = [...w.children], widths = [3, 2, 3]
+window.frame = t => {
+  const m = E.prog(t, .05, .75, E.ease.inOutExpo), left = E.lerp(746, 330, m), hit = E.prog(t, 0, .1) - E.prog(t, .1, .35)
+  b.forEach((e, i) => { const on = E.prog(t, 1.500 + i * .06, 1.75 + i * .06, E.ease.out) - E.prog(t, 1.75 + i * .06, 2.1 + i * .06, E.ease.inOut)
+    Object.assign(e.style, { left: left + 'px', top: 330 + i * 155 + 'px', width: widths[i] * 142 * (1 + on * .06) + 'px', transform: `scale(${1 + hit * .02})` }) })
+  L.forEach((s, i) => { const p = E.prog(t, .42 + i * .045, 1.05 + i * .045, E.ease.outExpo); s.style.transform = `translateY(${(1 - p) * 300}px)`; s.style.opacity = E.clamp(p * 3) })
+  const p = E.prog(t, .95, 1.5, E.ease.outExpo), g = document.getElementById('g'); g.style.opacity = p; g.style.transform = `translateX(${(1 - p) * -50}px)`
+}
+</script></body></html>
