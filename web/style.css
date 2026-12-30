@@ -1,5 +1,5 @@
 :root{color-scheme:dark;--bg:#141118;--panel:#1c1822;--raise:#282230;--line:#342d3e;--ink:#f3e9dc;--dim:#a99fb2;--red:#ff5c45;--visuals:#e9a08f;--text:#f3e9dc;--camera:#8fb7ee;--light:#efc56a;--sound:#3fc1b0;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
-*{box-sizing:border-box}[hidden]{display:none!important}
+*{box-sizing:border-box;scrollbar-width:thin;scrollbar-color:var(--line) transparent}[hidden]{display:none!important}
 body{margin:0;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr) auto;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,sans-serif;overflow:hidden}
 button,select,input{font:inherit;color:inherit}
 button,select{background:var(--raise);border:1px solid var(--line);border-radius:7px;padding:6px 12px;cursor:pointer;white-space:nowrap}

@@ -20,8 +20,14 @@
   }
   const post = m => parent.postMessage({ eksena: true, ...m }, '*')
   const fail = e => post({ type: 'error', message: String(e?.message || e) })
-  addEventListener('error', e => fail(e.message || 'A file did not load'), true)
-  addEventListener('unhandledrejection', e => fail(e.reason))
+  // Browser extensions (crypto wallets, for example) also run in here. Their errors are not the scene's.
+  const foreign = s => /\b[a-z-]*extension:\/\//.test(s || '')
+  addEventListener('error', e => { if (!foreign(e.filename) && !foreign(e.error?.stack) && !foreign(e.target?.src || e.target?.href)) fail(e.message || 'A file did not load') }, true)
+  addEventListener('unhandledrejection', e => {
+    const stack = String(e.reason?.stack || '')
+    if (foreign(stack) || /\n\s+at |@/.test(stack) && !stack.includes(location.host)) return
+    fail(e.reason)
+  })
   const loaded = new Promise(r => addEventListener('load', r))
   const ready = loaded.then(async () => {
     await Promise.all([document.fonts.ready, window.ready])
