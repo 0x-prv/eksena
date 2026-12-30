@@ -76,13 +76,13 @@ export const picture = (ws, proj, file) => withPage(ws, { ...proj, width: 400, h
 // Small pictures of scenes, kept until the scene changes.
 const making = new Map()
 export async function thumb(ws, proj, id) {
-  const file = s => ws.store.dir(proj.id, 'thumbs', `${s.id}-${s.rev}.jpg`), scene = proj.scenes.find(s => s.id === id)
+  const file = s => ws.store.dir(proj.id, 'thumbs', `${s.id}-${s.rev}-w.jpg`), scene = proj.scenes.find(s => s.id === id)
   if (!scene) throw new Error(`No scene "${id}".`)
   const lane = ws.store.dir(proj.id)
   while (making.has(lane)) await making.get(lane).catch(() => {})
   if (fs.existsSync(file(scene))) return path.basename(file(scene))
   const todo = proj.scenes.filter(s => !fs.existsSync(file(s)))
-  const job = withPage(ws, proj, 360 / Math.max(proj.width, proj.height), async page => {
+  const job = withPage(ws, proj, 960 / Math.max(proj.width, proj.height), async page => {
     fs.mkdirSync(ws.store.dir(proj.id, 'thumbs'), { recursive: true })
     let t = 0
     for (const s of todo) {

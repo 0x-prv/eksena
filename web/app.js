@@ -1,5 +1,5 @@
 import { Player } from './player.js'
-import { Crew, plan } from './crew.js'
+import { CREW, Crew, plan } from './crew.js'
 const $ = id => document.getElementById(id)
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e }
 const TRACKS = ['visuals', 'text', 'camera', 'light']
@@ -56,6 +56,14 @@ function showActivity(log = S.log) {
   }) : [el('p', { className: 'hint', textContent: 'Each step shows up here as Claude works.' })]))
   if (low) box.scrollTop = box.scrollHeight
 }
+// Shows code in colour. Built from text nodes, so nothing in it can run.
+const WORDS = /(\/\/[^\n]*|\/\*[\s\S]*?\*\/|<!--[\s\S]*?-->)|('(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)|\b(const|let|var|for|if|else|return|function|new|import|from|export|of|in|await|async)\b|(<\/?[a-z][\w-]*|\/?>)|(#[0-9a-f]{3,8}\b|\b\d*\.?\d+(?:px|%|s|em|deg)?\b)/gi
+function code(text, caret) {
+  const out = []; let at = 0
+  for (const m of text.matchAll(WORDS)) { if (m.index > at) out.push(text.slice(at, m.index)); out.push(el('span', { className: ['', 'c1', 'c2', 'c3', 'c4', 'c5'][m.findIndex((x, i) => i && x)], textContent: m[0] })); at = m.index + m[0].length }
+  out.push(text.slice(at)); if (caret) out.push(el('span', { className: 'caret' }))
+  $('codetext').replaceChildren(...out)
+}
 async function showCode(id) {
   if (typing) return
   const s = S.project.scenes.find(s => s.id === id), key = s ? `${S.project.id}/${id}/${s.rev}` : ''
@@ -63,7 +71,7 @@ async function showCode(id) {
   codeKey = key; $('codename').textContent = s ? `Code: ${id}.html` : 'Code'
   if (!s) { $('codetext').textContent = ''; return }
   const { html } = await call('read_scene', { id })
-  if (codeKey === key) { $('codetext').textContent = html; $('codetext').scrollTop = 0 }
+  if (codeKey === key) { html.length < 60000 ? code(html) : ($('codetext').textContent = html); $('codetext').scrollTop = 0 }
 }
 function showAssets() {
   const p = S.project, pick = el('input', { type: 'file', multiple: true, hidden: true, onchange: () => upload(pick.files) })
@@ -169,6 +177,7 @@ function fit() {
 
 // ---- the show: watch the build, then the finished video ----
 const crew = new Crew($('crew'))
+$('team').prepend(...Object.entries(CREW).map(([r, c]) => { const i = el('i'); i.dataset.role = r; i.style.background = c; return i }))
 const clipOf = key => document.querySelector(`.clip[data-key="${CSS.escape(key)}"]`)
 const work = scenes => scenes.map(s => {
   const key = `${S.project.id}/${s.id}/${s.rev}`
@@ -176,20 +185,36 @@ const work = scenes => scenes.map(s => {
 })
 const showTab = id => document.querySelector(`[data-tab=${id}]`).click()
 let backTo = ''
-const show = j => { if (j.kind !== 'write') (j.kind === 'check' ? j.scene.thumb : j.to.el)?.classList.add('in') }
+const show = j => { if (j.kind !== 'strip' && j.kind !== 'look') (j.kind === 'check' ? j.scene.thumb : j.to.el)?.classList.add('in') }
+const building = on => document.body.classList.toggle('building', on)
+const ready = scenes => Promise.race([Promise.all(scenes.map(s => pictureOf(s).decode().catch(() => {}))), new Promise(r => setTimeout(r, 4000))])
 // Claude just wrote these: the crew brings them in.
+let delivery = 0
 async function deliver(fresh) {
-  crew.stop()
+  const mine = ++delivery; crew.stop(); building(false)
   if (matchMedia('(prefers-reduced-motion:reduce)').matches || document.hidden) return
-  const scenes = work(fresh), mine = scenes.flatMap(s => [s.clip, s.thumb, ...s.parts.map(x => x.clip)]).filter(Boolean)
-  for (const e of mine) e.style.opacity = 0
-  await crew.run(plan(scenes, { stage: $('fit'), code: $('codetext'), limit: 5 }), { onLand: j => { show(j); const e = j.kind === 'check' ? j.scene.thumb : j.to.el; if (e) e.style.opacity = '' } })
+  const scenes = work(fresh), parts = scenes.flatMap(s => [s.clip, s.thumb, ...s.parts.map(x => x.clip)]).filter(Boolean), show_ = () => { for (const e of parts) e.style.opacity = '' }
+  for (const e of parts) e.style.opacity = 0
+  crewAtWork(); await ready(fresh)
+  if (mine !== delivery || mode !== 'edit') return show_()
+  play(false); building(true)
+  await crew.run(plan(scenes, { stage: $('fit'), code: $('codetext') }), {
+    onStage(s) { building(false); t = s.scene.start; paint(); if (s === crew.sets.at(-1)) play(true); else draw() },
+    onLand: j => { show(j); const e = j.kind === 'check' ? j.scene.thumb : j.to.el; if (e) e.style.opacity = '' },
+  })
+  if (mine === delivery) { building(false); show_(); crewAtWork() }
+}
+// While Claude writes, the crew is on the move.
+function crewAtWork() {
+  const on = !!S?.chat?.running && mode === 'edit' && !matchMedia('(prefers-reduced-motion:reduce)').matches
+  if (on && !crew.active) crew.idle(true)
+  if (!on && crew.roam && crew.active) crew.stop()
 }
 let noise, ac, lastTick = 0
 function tock(j) { // small sounds, made here
   if (audio.muted || !ac || ac.currentTime - lastTick < .035) return
   lastTick = ac.currentTime
-  const g = ac.createGain(), at = ac.currentTime, big = j.kind === 'write'; g.connect(ac.destination)
+  const g = ac.createGain(), at = ac.currentTime, big = j.kind === 'strip'; g.connect(ac.destination)
   g.gain.setValueAtTime(big ? .09 : .06, at); g.gain.exponentialRampToValueAtTime(.0001, at + (big ? .3 : .13))
   if (big) { noise ??= (() => { const b = ac.createBuffer(1, ac.sampleRate * .3, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return b })(); const s = ac.createBufferSource(), f = ac.createBiquadFilter(); f.type = 'bandpass'; f.frequency.setValueAtTime(500, at); f.frequency.exponentialRampToValueAtTime(3200, at + .25); s.buffer = noise; s.connect(f).connect(g); s.start() }
   else { const o = ac.createOscillator(); o.type = 'triangle'; o.frequency.value = 523 * 2 ** ([0, 2, 4, 7, 9, 12, 14][j.n % 7] / 12); o.connect(g); o.start(); o.stop(at + .15) }
@@ -198,7 +223,7 @@ function arm() {
   if (!total() || mode !== 'edit') return
   backTo = document.querySelector('[role=tab][aria-selected=true]').dataset.tab; showTab('scenes')
   play(false); go(0); mode = 'armed'; document.activeElement?.blur()
-  document.body.classList.add('away'); $('curtain').hidden = false; $('replay').textContent = 'Stop replay'
+  document.body.classList.add('away'); $('curtain').hidden = false; delivery++; building(true); $('replay').textContent = 'Stop replay'
   for (const e of document.querySelectorAll('.in')) e.classList.remove('in')
   $('codetext').textContent = ''; $('codename').textContent = 'Code'; codeKey = ''; $('activity').replaceChildren()
   const c = document.querySelector('.lane canvas'); c.style.clipPath = 'inset(0 100% 0 0)'
@@ -211,40 +236,51 @@ async function replay() {
   for (const s of p.scenes) call('read_scene', { id: s.id }).then(r => { codes[s.id] = r.html.slice(0, 1400) }, () => {})
   await new Promise(r => setTimeout(r, 350)) // let the window settle into full screen
   if (mode !== 'replay') return
-  const work_ = plan(scenes, { stage: $('fit'), code: $('codetext'), pace: 1.6 }), writes = work_.jobs.filter(j => j.kind === 'write'), log = []
+  await ready(p.scenes)
+  if (mode !== 'replay') return
+  const show_ = plan(scenes, { stage: $('fit'), code: $('codetext'), full: true }), writes = show_.sets.slice(0, scenes.length), log = [], built = writes.at(-1).done
   const canvas = document.querySelector('.lane canvas'), lane = canvas.parentElement
-  if (p.audio) work_.jobs.push({ who: 'sound', t0: .5, t1: work_.end - .1, n: 999, straight: true, kind: 'sound', from: { on: lane, x: 0, y: .5, w: 0 }, to: { on: lane, x: 1, y: .5, w: 0 } })
-  const say = { write: j => ['script', `Wrote ${j.scene.title}`], cut: j => ['editor', `Cut ${j.scene.title} in at ${j.scene.start.toFixed(2)}s`], part: j => [j.item.track, `Placed ${j.item.label}`], check: j => ['review', `${j.scene.title} is in place`], sound: () => ['sound', `Laid in ${p.audio}`] }
-  const ok = await crew.run(work_, {
-    all: true, tail: .55,
+  if (p.audio) show_.jobs.push({ role: 'sound', who: 'sound', t0: .4, t1: built, n: 999, straight: true, kind: 'sound', from: { on: lane, x: 0, y: .5 }, to: { on: lane, x: 1, y: .5 } })
+  if (p.audio) show_.jobs = show_.jobs.filter(j => j.kind === 'sound' || j.who !== 'sound' || j.t0 > built + .1)
+  const say = { cut: j => ['editor', `Cut ${j.scene.title} in at ${j.scene.start.toFixed(2)}s`], part: j => [j.part.track, `Placed ${j.part.label}`], check: j => ['review', `${j.scene.title} is in place`], sound: () => ['sound', `Laid in ${p.audio}`] }
+  let on = null, typed = ''
+  $('status').hidden = $('team').hidden = false
+  const ok = await crew.run(show_, {
+    all: true, head: $('head'),
+    onStart(j) { if (j.kind === 'strip') $('curtain').hidden = true; if (j.kind === 'lift') j.to.el?.classList.remove('in') },
+    onStage(s) { building(false); on = s },
     onLand(j, stopped) {
       if (stopped) return
-      show(j); tock(j); const [track, text] = say[j.kind](j); log.push({ track, text }); showActivity(log.slice(-40)); $('activity').scrollTop = 1e6
-      if (j.kind === 'write') $('curtain').hidden = true
+      show(j); if (j.kind !== 'look') tock(j)
+      const dot = $('team').querySelector(`[data-role=${j.role}]`); dot.classList.remove('hit'); void dot.offsetWidth; dot.classList.add('hit')
+      if (say[j.kind]) { const [track, text] = say[j.kind](j); log.push({ track, text }); showActivity(log.slice(-40)); $('activity').scrollTop = 1e6 }
     },
-    onTick(now, end) {
-      canvas.style.clipPath = `inset(0 ${100 - 100 * Math.min(1, Math.max(0, (now - .5) / (end - .6)))}% 0 0)`
-      const i = writes.findLastIndex(j => now >= j.t0), j = writes[i]
-      if (j) { const until = writes[i + 1]?.t0 ?? end, html = codes[j.scene.id] || ''; $('codename').textContent = `Code: ${j.scene.id}.html`; $('codetext').textContent = html.slice(0, Math.ceil(html.length * Math.min(1, (now - j.t0) / (until - j.t0)))); $('codetext').scrollTop = 1e6 }
-      const k = writes.findLastIndex(j => now >= j.t1), s = writes[k]
-      if (s) { const until = writes[k + 1]?.t1 ?? end + .5; t = s.scene.start + s.scene.duration * Math.min(.98, (now - s.t1) / (until - s.t1)); paint(); draw() }
+    onTick(now) {
+      canvas.style.clipPath = `inset(0 ${100 - 100 * Math.min(1, Math.max(0, (now - .4) / (built - .4)))}% 0 0)`
+      const i = show_.sets.findLastIndex(s => now >= s.t0), w = show_.sets[i]
+      if (w) { // each scene's code is typed while the scene comes together
+        const html = codes[w.scene.id] || '', until = show_.sets[i + 1]?.t0 ?? w.done, text = html.slice(0, Math.ceil(html.length * Math.min(1, (now - w.t0) / (until - w.t0))))
+        if (text !== typed) { typed = text; $('codename').textContent = `Code: ${w.scene.id}.html`; code(text, true); $('codetext').scrollTop = 1e6 }
+      }
+      if (on) { const s = on.scene; t = s.start + s.duration * Math.min(.98, .6 + (now - on.done) * .5 / s.duration); paint(); draw() }
     },
   })
-  if (ok && mode === 'replay') { mode = 'theater'; theater() }
+  if (ok && mode === 'replay') { mode = 'theater'; theater(true) }
 }
-function theater() {
+function theater(finish) {
   const f = $('fit'), a = f.getBoundingClientRect()
-  mode = 'theater'; document.body.classList.add('theater', 'still'); document.body.classList.remove('away'); $('leave').hidden = false; $('curtain').hidden = true
+  mode = 'theater'; document.body.classList.add('theater', 'still'); document.body.classList.remove('away'); $('leave').hidden = false; $('curtain').hidden = $('status').hidden = $('team').hidden = true; building(false)
+  if (finish) crew.burst()
   fit(); go(0)
   const b = f.getBoundingClientRect(), mid = r => [r.x + r.width / 2, r.y + r.height / 2], [ax, ay] = mid(a), [bx, by] = mid(b)
-  f.animate([{ transform: `translate(-50%,-50%) translate(${ax - bx}px,${ay - by}px) scale(${a.width / b.width})` }, { transform: 'translate(-50%,-50%)' }], { duration: 650, easing: 'cubic-bezier(.7,0,.15,1)' })
+  f.animate([{ transform: `translate(-50%,-50%) translate(${ax - bx}px,${ay - by}px) scale(${a.width / b.width})` }, { transform: 'translate(-50%,-50%)' }], { duration: finish ? 200 : 650, easing: 'cubic-bezier(.7,0,.15,1)' })
     .finished.then(() => { if (mode === 'theater') play(true) }, () => {})
 }
 function fullScreen() { if (!total() || mode !== 'edit') return; play(false); document.activeElement?.blur(); document.documentElement.requestFullscreen?.().catch(() => {}); theater() }
 function endShow() {
   if (mode === 'edit') return
   mode = 'edit'; crew.stop(); play(false); if (backTo) { showTab(backTo); backTo = '' }
-  document.body.classList.remove('away', 'theater', 'still'); $('curtain').hidden = $('leave').hidden = true; $('replay').textContent = 'Replay build'
+  document.body.classList.remove('away', 'theater', 'still'); $('curtain').hidden = $('leave').hidden = $('status').hidden = $('team').hidden = true; building(false); $('replay').textContent = 'Replay build'
   const c = document.querySelector('.lane canvas'); if (c) c.style.clipPath = ''
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {})
   codeKey = ''; showActivity(); $('activity').scrollTop = 1e6; fit(); paint(); draw()
@@ -281,7 +317,7 @@ async function update(next) {
   $('export').disabled = !p.scenes.length
   $('agent').hidden = !!S.chat || !S.mcpPath; $('out').hidden = !S.user; showChat(first)
   if (mode !== 'replay' && !typing) showActivity()
-  showExport()
+  showExport(); crewAtWork()
   if (key === projKey) return
   if (mode !== 'edit') endShow()
   projKey = key; problems.clear(); showProblem()
@@ -309,7 +345,7 @@ events.addEventListener('chat', e => {
   const d = JSON.parse(e.data)
   if (d.project !== S?.project.id) return
   live = d.end ? null : d; typing = mode === 'edit' && !!live?.code
-  if (typing) { $('codename').textContent = 'Code: writing a scene'; $('codetext').textContent = live.code; $('codetext').scrollTop = 1e6; codeKey = '' }
+  if (typing) { $('codename').textContent = 'Code: writing a scene'; code(live.code, true); $('codetext').scrollTop = 1e6; codeKey = '' }
   showChat()
 })
 

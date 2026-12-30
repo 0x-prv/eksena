@@ -63,7 +63,7 @@ export function openStore(home) {
 
   function clearThumbs(p, id) {
     const d = dir(p, 'thumbs')
-    if (fs.existsSync(d)) for (const f of fs.readdirSync(d)) if (f.replace(/-\d+\.jpg$/, '') === id) fs.rmSync(path.join(d, f), { force: true })
+    if (fs.existsSync(d)) for (const f of fs.readdirSync(d)) if (f.replace(/-\d+(-w)?\.jpg$/, '') === id) fs.rmSync(path.join(d, f), { force: true })
   }
 
   const assets = p => fs.readdirSync(dir(p, 'assets')).filter(f => ASSET_TYPES[extOf(f)])
