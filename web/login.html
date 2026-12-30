@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Eksena</title>
+<link rel="icon" href="logo.svg"><link rel="stylesheet" href="style.css">
+<style>body{display:grid;place-items:center;grid-template-rows:1fr;overflow:auto}form{width:min(340px,calc(100vw - 40px));display:grid;gap:14px}form img{width:56px}h1{margin:0;font-size:30px;letter-spacing:-.02em}label{display:grid;gap:5px;color:var(--dim)}input{background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:11px 12px;font-size:16px;color:var(--ink)}button{padding:11px}#wrong{margin:0;color:#ff9a88;min-height:1.4em}</style></head>
+<body><form><img src="logo.svg" alt=""><h1>Eksena</h1>
+<label>Name<input id="name" autocomplete="username" autocapitalize="none" required autofocus></label>
+<label>Password<input id="password" type="password" autocomplete="current-password" required></label>
+<button class="primary">Sign in</button><p id="wrong" role="alert"></p></form>
+<script type="module">
+document.querySelector('form').onsubmit = async e => {
+  e.preventDefault(); const wrong = document.getElementById('wrong'); wrong.textContent = ''
+  const r = await fetch('/api/login', { method: 'POST', headers: { 'content-type': 'application/json', 'x-eksena-client': 'you' }, body: JSON.stringify({ name: document.getElementById('name').value, password: document.getElementById('password').value }) }).catch(() => null)
+  if (r?.ok) location.reload(); else wrong.textContent = r ? (await r.json()).error : 'The editor cannot be reached. Check your connection.'
+}
+</script></body></html>

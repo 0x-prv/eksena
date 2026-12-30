@@ -16,18 +16,18 @@ export class Player {
   setProject(p) {
     const keep = new Set()
     let t = 0
-    this.list = p.scenes.map(s => { const x = { id: s.id, start: t, end: t += s.duration, key: `${p.id}/${s.id}/${s.rev}/${p.width}x${p.height}` }; keep.add(x.key); return x })
+    this.list = p.scenes.map(s => { const x = { id: s.id, start: t, end: t += s.duration, rev: s.rev, key: `${p.key}/${p.id}/${s.id}/${s.rev}/${p.width}x${p.height}` }; keep.add(x.key); return x })
     this.duration = t
     Object.assign(this.stage.style, { width: `${p.width}px`, height: `${p.height}px` })
     for (const [key, s] of this.scenes) if (!keep.has(key)) { s.el.remove(); this.scenes.delete(key) }
-    for (const { key, id } of this.list) {
+    for (const { key, id, rev } of this.list) {
       if (this.scenes.has(key)) continue
       const el = document.createElement('iframe')
       el.setAttribute('sandbox', 'allow-scripts'); el.tabIndex = -1; el.title = `Scene ${id}`
       Object.assign(el.style, { position: 'absolute', inset: 0, width: '100%', height: '100%', border: 0, visibility: 'hidden', pointerEvents: 'none' })
       const s = { id, el }
       s.loaded = new Promise(r => { s.ready = r; setTimeout(r, 15000) })
-      el.src = `/p/${p.id}/${id}.scene?w=${p.width}&h=${p.height}&v=${key.split('/')[2]}`
+      el.src = `/p/${p.key}/${p.id}/${id}.scene?w=${p.width}&h=${p.height}&v=${rev}`
       this.scenes.set(key, s); this.stage.append(el)
     }
     this.current = null

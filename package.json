@@ -1,6 +1,6 @@
 {
   "name": "eksena",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "A video editor that Claude can drive: every scene is code, and you watch it being built.",
   "type": "module",
@@ -13,6 +13,8 @@
     "test": "node --test"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
+    "@fontsource-variable/inter": "^6.0.1",
     "@modelcontextprotocol/sdk": "^1.32.3",
     "puppeteer-core": "^26.3.0",
     "three": "^0.188.0",

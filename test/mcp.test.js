@@ -12,6 +12,7 @@ const PORT = '4399', base = `http://127.0.0.1:${PORT}`, root = path.resolve(impo
 const env = { ...process.env, EKSENA_PORT: PORT, EKSENA_HOME: fs.mkdtempSync(path.join(os.tmpdir(), 'eksena-')) }
 let app, claude
 const call = async (name, args = {}) => { const r = await claude.callTool({ name, arguments: args }); const text = r.content.at(-1).text; if (r.isError) throw new Error(text); return { ...r, text } }
+const key = async () => { const r = (await fetch(`${base}/api/events`)).body.getReader(); const t = new TextDecoder().decode((await r.read()).value); r.cancel(); return /"key":"(\w+)"/.exec(t)[1] }
 const page = (color) => `<html><head><style>body{margin:0;background:#000}</style></head><body><script>window.frame = t => { document.body.style.background = t < .5 ? '${color}' : '#fff' }</script></body></html>`
 
 test.before(async () => {
@@ -40,7 +41,7 @@ test('writes, edits, arranges and shows scenes', async () => {
   assert.match(shots.text, /No script errors/)
 })
 test('makes a picture of each scene, and a new one after an edit', async () => {
-  const get = async () => { const r = await fetch(`${base}/p/subok/a.thumb`); assert.equal(r.headers.get('content-type'), 'image/jpeg'); return Buffer.from(await r.arrayBuffer()) }
+  const get = async () => { const r = await fetch(`${base}/p/${await key()}/subok/a.thumb`); assert.equal(r.headers.get('content-type'), 'image/jpeg'); return Buffer.from(await r.arrayBuffer()) }
   const [one, again] = await Promise.all([get(), get()])
   assert.ok(one.equals(again))
   await call('edit_scene', { id: 'a', old_text: "'#f00'", new_text: "'#123'" })
@@ -60,7 +61,7 @@ test('exports an MP4', async () => {
 test('other websites and scene code cannot use the app', async () => {
   assert.equal((await fetch(`${base}/api/call/get_project`, { method: 'POST', body: '{}' })).status, 403)
   assert.equal((await fetch(`${base}/..%2fpackage.json`)).status, 404)
-  assert.match((await fetch(`${base}/p/subok/a.scene`)).headers.get('content-security-policy'), /^sandbox allow-scripts; default-src 'none'/)
+  assert.match((await fetch(`${base}/p/${await key()}/subok/a.scene`)).headers.get('content-security-policy'), /^sandbox allow-scripts; default-src 'none'/)
   await assert.rejects(call('add_asset', { path: '/etc/passwd' }), /Unsupported/)
   await assert.rejects(call('put_scene', { id: '../x', title: 'x', duration: 1, html: page('#f00'), parts: [] }), /Invalid/)
 })

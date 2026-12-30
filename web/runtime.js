@@ -30,7 +30,7 @@
   })
   const loaded = new Promise(r => addEventListener('load', r))
   const ready = loaded.then(async () => {
-    await Promise.all([document.fonts.ready, window.ready])
+    await Promise.all([document.fonts.load('800 20px Inter', 'Aa'), document.fonts.load('800 20px Inter', '₱'), document.fonts.ready, window.ready])
     if (typeof window.frame !== 'function' && !document.getAnimations().length) fail('The scene does not define window.frame(t).')
   }).catch(fail).then(() => post({ type: 'ready' }))
   addEventListener('message', async e => {

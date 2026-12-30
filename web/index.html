@@ -12,14 +12,21 @@
   <button id="new" class="quiet">New project</button>
   <span class="grow"></span>
   <button id="agent" class="agent"><i></i><span></span></button>
+  <button id="out" class="quiet" hidden>Sign out</button>
   <button id="export" class="primary">Export MP4</button>
 </header>
 <main>
   <aside id="left">
     <nav role="tablist">
+      <button role="tab" data-tab="chat" aria-selected="false" hidden>Chat</button>
       <button role="tab" data-tab="scenes" aria-selected="true">Scenes</button>
       <button role="tab" data-tab="assets" aria-selected="false">Assets</button>
     </nav>
+    <section id="chat" hidden>
+      <div id="talk" aria-live="polite"></div>
+      <form id="say"><textarea id="words" rows="3" maxlength="8000" aria-label="Message to Claude" placeholder="Describe the video you want"></textarea>
+        <div class="row"><span id="spent"></span><button type="button" id="fresh" class="quiet">New chat</button><button id="send" class="primary">Send</button></div></form>
+    </section>
     <section id="scenes"></section>
     <section id="assets" hidden></section>
   </aside>

@@ -4,8 +4,10 @@ const $ = id => document.getElementById(id)
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e }
 const TRACKS = ['visuals', 'text', 'camera', 'light']
 const PLAY = '<svg viewBox="0 0 16 16"><path d="M4 2.500v11l9-5.500z"/></svg>', PAUSE = '<svg viewBox="0 0 16 16"><path d="M3 2.500h3.500v11H3zM9.500 2.500H13v11H9.500z"/></svg>'
-async function call(op, args = {}) {
-  const r = await fetch(`/api/call/${op}`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-eksena-client': 'you' }, body: JSON.stringify(args) })
+const call = (op, args) => post(`call/${op}`, args)
+async function post(where, args = {}) {
+  const r = await fetch(`/api/${where}`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-eksena-client': 'you' }, body: JSON.stringify(args) })
+  if (r.status === 401) location.reload()
   const j = await r.json()
   if (!r.ok) { warn(j.error); throw new Error(j.error) }
   return j
@@ -51,10 +53,11 @@ function showActivity(log = S.log) {
   box.replaceChildren(...(log.length ? log.map(l => {
     const row = el('div', { className: 'entry' }, el('b', { textContent: l.track }), el('span', { textContent: l.text }))
     row.style.setProperty('--c', `var(--${l.track})`); return row
-  }) : [el('p', { className: 'hint', textContent: 'What Claude does shows up here, step by step.' })]))
+  }) : [el('p', { className: 'hint', textContent: 'Each step shows up here as Claude works.' })]))
   if (low) box.scrollTop = box.scrollHeight
 }
 async function showCode(id) {
+  if (typing) return
   const s = S.project.scenes.find(s => s.id === id), key = s ? `${S.project.id}/${id}/${s.rev}` : ''
   if (key === codeKey) return
   codeKey = key; $('codename').textContent = s ? `Code: ${id}.html` : 'Code'
@@ -68,7 +71,7 @@ function showAssets() {
     el('button', { textContent: 'Add files', onclick: () => pick.click() }), pick,
     ...p.assets.map(f => {
       const sound = /\.(wav|mp3|m4a|ogg)$/.test(f), img = /\.(png|jpe?g|webp|gif|svg)$/.test(f)
-      const row = el('div', { className: 'asset' }, ...(img ? [el('img', { src: `/p/${p.id}/assets/${f}`, alt: '' })] : []), el('span', { textContent: f }))
+      const row = el('div', { className: 'asset' }, ...(img ? [el('img', { src: `/p/${p.key}/${p.id}/assets/${f}`, alt: '' })] : []), el('span', { textContent: f }))
       if (sound) row.append(el('button', { textContent: p.audio === f ? 'Remove from video' : 'Use as music', onclick: () => call('set_audio', { file: p.audio === f ? '' : f }) }))
       return row
     }))
@@ -80,10 +83,39 @@ async function upload(files) {
   }
 }
 
+// ---- chat ----
+let live = null, typing = false
+const DOING = { put_scene: 'Writing a scene', edit_scene: 'Changing a scene', preview_frames: 'Checking the picture', view_asset: 'Looking at your picture', read_scene: 'Reading the code' }
+const IDEAS = ['Gawan mo ako ng 10 segundong Reels para sa milk tea shop: buy 1 take 1 tuwing Biyernes', 'Birthday greeting na masaya at makulay, 8 segundo', 'Simple at eleganteng intro para sa logo ko, 5 segundo']
+let talkKey = ''
+function showChat(first) {
+  const c = S.chat; if (!c) return
+  if (first) { document.body.classList.add('chat'); const b = document.querySelector('[data-tab=chat]'); b.hidden = false; b.click(); fit() }
+  const last = live?.text && c.messages.at(-1)?.text !== live.text ? live.text : '', key = JSON.stringify([S.project.id, c.messages.length, c.messages.at(-1), last, c.running, live?.doing])
+  $('send').textContent = c.running ? 'Stop' : 'Send'; $('send').disabled = c.busyElsewhere; $('fresh').hidden = c.running || !c.messages.length
+  $('spent').textContent = c.busyElsewhere ? 'Claude is busy in another project' : `Today: $${c.spent.toFixed(2)} of $${c.limit.toFixed(2)}`
+  if (key === talkKey) return
+  talkKey = key
+  const box = $('talk'), low = box.scrollHeight - box.scrollTop - box.clientHeight < 60, say = (kind, text) => el('p', { className: `msg ${kind}`, textContent: text })
+  const demo = S.project.demo && !c.messages.length
+  box.replaceChildren(...c.messages.map(m => say(m.role, m.text)), ...(last ? [say('assistant', last)] : []), ...(c.running ? [say('wait', DOING[live?.doing] || 'Claude is thinking')] : []),
+    ...(c.messages.length || c.running ? [] : [say('assistant', demo ? 'What video do you want? This sample stays, and yours starts as a new project.' : 'What video do you want? Say who it is for, the message, and the look.'), ...IDEAS.map(t => el('button', { type: 'button', className: 'idea', textContent: t, onclick: () => { $('words').value = t; $('words').focus() } }))]))
+  if (low || last) box.scrollTop = box.scrollHeight
+}
+$('say').onsubmit = async e => {
+  e.preventDefault()
+  if (S.chat.running) return post('chat/stop')
+  const text = $('words').value.trim(); if (!text) return
+  live = null; await post('chat/send', { text }); $('words').value = ''; $('talk').scrollTop = 1e6
+}
+$('words').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && matchMedia('(pointer:fine)').matches) { e.preventDefault(); if (!S.chat.running) $('say').requestSubmit() } }
+$('fresh').onclick = () => { if (confirm('Clear this chat? The video stays.')) post('chat/clear') }
+$('out').onclick = async () => { await post('logout'); location.reload() }
+
 // ---- timeline ----
 let wave = { file: '', peaks: [], length: 0 }
 async function loadWave() {
-  const p = S.project, file = p.audio ? `/p/${p.id}/assets/${p.audio}` : ''
+  const p = S.project, file = p.audio ? `/p/${p.key}/${p.id}/assets/${p.audio}` : ''
   if (wave.file === file) return
   wave = { file, peaks: [], length: 0 }
   if (!file) { audio.pause(); audio.removeAttribute('src'); return }
@@ -124,7 +156,7 @@ function showTimeline() {
 }
 const pictures = new Map()
 function pictureOf(s) {
-  const src = `/p/${S.project.id}/${s.id}.thumb?v=${s.rev}`
+  const src = `/p/${S.project.key}/${S.project.id}/${s.id}.thumb?v=${s.rev}`
   if (!pictures.has(src)) { const i = new Image(); i.src = src; pictures.set(src, i) }
   return pictures.get(src)
 }
@@ -140,14 +172,16 @@ const crew = new Crew($('crew'))
 const clipOf = key => document.querySelector(`.clip[data-key="${CSS.escape(key)}"]`)
 const work = scenes => scenes.map(s => {
   const key = `${S.project.id}/${s.id}/${s.rev}`
-  return { ...s, img: pictureOf(s), clip: clipOf(key), thumb: document.querySelector(`.thumb[data-id="${s.id}"]`), parts: s.parts.map((x, i) => ({ ...x, clip: clipOf(`${key}/${i}`) })) }
+  return { ...s, img: pictureOf(s), clip: clipOf(key), thumb: $('scenes').hidden ? null : document.querySelector(`.thumb[data-id="${s.id}"]`), parts: s.parts.map((x, i) => ({ ...x, clip: clipOf(`${key}/${i}`) })) }
 })
+const showTab = id => document.querySelector(`[data-tab=${id}]`).click()
+let backTo = ''
 const show = j => { if (j.kind !== 'write') (j.kind === 'check' ? j.scene.thumb : j.to.el)?.classList.add('in') }
 // Claude just wrote these: the crew brings them in.
 async function deliver(fresh) {
   crew.stop()
   if (matchMedia('(prefers-reduced-motion:reduce)').matches || document.hidden) return
-  const scenes = work(fresh), mine = scenes.flatMap(s => [s.clip, s.thumb, ...s.parts.map(x => x.clip)])
+  const scenes = work(fresh), mine = scenes.flatMap(s => [s.clip, s.thumb, ...s.parts.map(x => x.clip)]).filter(Boolean)
   for (const e of mine) e.style.opacity = 0
   await crew.run(plan(scenes, { stage: $('fit'), code: $('codetext'), limit: 5 }), { onLand: j => { show(j); const e = j.kind === 'check' ? j.scene.thumb : j.to.el; if (e) e.style.opacity = '' } })
 }
@@ -162,6 +196,7 @@ function tock(j) { // small sounds, made here
 }
 function arm() {
   if (!total() || mode !== 'edit') return
+  backTo = document.querySelector('[role=tab][aria-selected=true]').dataset.tab; showTab('scenes')
   play(false); go(0); mode = 'armed'; document.activeElement?.blur()
   document.body.classList.add('away'); $('curtain').hidden = false; $('replay').textContent = 'Stop replay'
   for (const e of document.querySelectorAll('.in')) e.classList.remove('in')
@@ -208,7 +243,7 @@ function theater() {
 function fullScreen() { if (!total() || mode !== 'edit') return; play(false); document.activeElement?.blur(); document.documentElement.requestFullscreen?.().catch(() => {}); theater() }
 function endShow() {
   if (mode === 'edit') return
-  mode = 'edit'; crew.stop(); play(false)
+  mode = 'edit'; crew.stop(); play(false); if (backTo) { showTab(backTo); backTo = '' }
   document.body.classList.remove('away', 'theater', 'still'); $('curtain').hidden = $('leave').hidden = true; $('replay').textContent = 'Replay build'
   const c = document.querySelector('.lane canvas'); if (c) c.style.clipPath = ''
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {})
@@ -228,9 +263,9 @@ function showExport() {
   const pct = Math.round(x.done / x.total * 100), row = d.querySelector('.row'), bar = d.querySelector('progress'), closeIt = el('button', { textContent: 'Close', onclick: () => d.close() })
   bar.hidden = x.status !== 'running'; bar.value = x.done / x.total
   d.querySelector('h2').textContent = { running: `Exporting, ${pct}%`, done: 'Your video is ready', failed: 'The export stopped' }[x.status]
-  d.querySelector('p').textContent = x.status === 'running' ? `Frame ${x.done} of ${x.total}. You can close this and keep working.` : x.status === 'done' ? `${x.errors.length ? 'Some scenes had errors, so check the video. ' : ''}Saved to ${x.path}` : x.error
+  d.querySelector('p').textContent = x.status === 'running' ? `Frame ${x.done} of ${x.total}. You can close this and keep working.` : x.status === 'done' ? `${x.errors.length ? 'Some scenes had errors, so check the video. ' : ''}${x.path ? `Saved to ${x.path}` : 'Download it to keep a copy.'}` : x.error
   row.replaceChildren(...(x.status === 'running' ? [el('button', { textContent: 'Cancel export', className: 'quiet', onclick: () => call('cancel_export') }), closeIt]
-    : x.status === 'done' ? [closeIt, el('a', { textContent: 'Download', className: 'primary', href: `/p/${x.project}/exports/${x.file}` })] : [closeIt]))
+    : x.status === 'done' ? [closeIt, el('a', { textContent: 'Download', className: 'primary', href: `/p/${S.project.key}/${x.project}/exports/${x.file}` })] : [closeIt]))
 }
 
 // ---- state from the server ----
@@ -238,12 +273,14 @@ let projKey = ''
 async function update(next) {
   const switched = S?.project.id !== next.project.id, first = !S
   S = next
-  const p = S.project, key = JSON.stringify([p.id, p.audio, p.scenes, p.assets, p.width])
+  const p = S.project, key = JSON.stringify([p.key, p.id, p.audio, p.scenes, p.assets, p.width])
   $('projects').replaceChildren(...S.projects.map(x => el('option', { value: x.id, textContent: x.title, selected: x.id === p.id })))
+  if (S.chat) S.agent = 'Claude'
   $('agent').classList.toggle('on', !!S.agent); $('agent').querySelector('span').textContent = S.agent ? 'Claude connected' : 'Connect Claude'
   $('spec').textContent = `${p.width} × ${p.height}, ${p.fps} fps`
   $('export').disabled = !p.scenes.length
-  if (mode !== 'replay') showActivity()
+  $('agent').hidden = !!S.chat || !S.mcpPath; $('out').hidden = !S.user; showChat(first)
+  if (mode !== 'replay' && !typing) showActivity()
   showExport()
   if (key === projKey) return
   if (mode !== 'edit') endShow()
@@ -264,7 +301,17 @@ async function update(next) {
 }
 const events = new EventSource('/api/events')
 events.onmessage = e => update(JSON.parse(e.data))
-events.onerror = () => warn('The editor lost its connection. Check that Eksena is still running.')
+events.onerror = async () => {
+  warn('The editor lost its connection and is trying again.')
+  if (events.readyState === EventSource.CLOSED) { const r = await fetch('/api/events', { method: 'GET', signal: AbortSignal.timeout(3000) }).catch(() => null); if (r?.status === 401) location.reload(); else setTimeout(() => location.reload(), 5000) }
+}
+events.addEventListener('chat', e => {
+  const d = JSON.parse(e.data)
+  if (d.project !== S?.project.id) return
+  live = d.end ? null : d; typing = mode === 'edit' && !!live?.code
+  if (typing) { $('codename').textContent = 'Code: writing a scene'; $('codetext').textContent = live.code; $('codetext').scrollTop = 1e6; codeKey = '' }
+  showChat()
+})
 
 // ---- controls ----
 function openConnect() {
@@ -291,7 +338,7 @@ addEventListener('keydown', e => {
   if (e.code === 'Escape' && mode !== 'edit') return endShow()
   if (mode === 'armed') { if (e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); if (!e.repeat) replay() } return }
   if (mode === 'replay') return
-  if (!S || e.target.closest('input,select,dialog,button,pre') && e.code !== 'ArrowLeft' && e.code !== 'ArrowRight' || document.querySelector('dialog[open]')) return
+  if (!S || e.target.closest('input,select,dialog,button,pre,textarea') && (e.target.matches('textarea') || e.code !== 'ArrowLeft' && e.code !== 'ArrowRight') || document.querySelector('dialog[open]')) return
   const f = 1 / S.project.fps
   if (e.code === 'Space') { e.preventDefault(); play(!playing) }
   if (e.code === 'KeyR' && !e.ctrlKey && !e.metaKey) arm()
