@@ -39,6 +39,13 @@ test('writes, edits, arranges and shows scenes', async () => {
   assert.notEqual(shots.content[0].data, shots.content[1].data)
   assert.match(shots.text, /No script errors/)
 })
+test('makes a picture of each scene, and a new one after an edit', async () => {
+  const get = async () => { const r = await fetch(`${base}/p/subok/a.thumb`); assert.equal(r.headers.get('content-type'), 'image/jpeg'); return Buffer.from(await r.arrayBuffer()) }
+  const [one, again] = await Promise.all([get(), get()])
+  assert.ok(one.equals(again))
+  await call('edit_scene', { id: 'a', old_text: "'#f00'", new_text: "'#123'" })
+  assert.ok(!(await get()).equals(one))
+})
 test('reports script errors to Claude', async () => {
   await call('put_scene', { id: 'bad', title: 'Bad', duration: .2, html: '<html><head></head><script>window.frame = t => sira()</script></html>', parts: [] })
   assert.match((await call('preview_frames', { times: [1.9] })).text, /bad: .*sira/)

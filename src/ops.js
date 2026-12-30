@@ -80,7 +80,7 @@ export function makeOps({ origin, changed, log }) {
     remove_scene({ id }, who) {
       const p = proj(); find(p, id)
       p.scenes = p.scenes.filter(s => s.id !== id)
-      store.save(p); store.deleteScene(p.id, id)
+      store.save(p); store.deleteScene(p.id, id); store.clearThumbs(p.id, id)
       log(who, 'scenes', `Removed ${id}`); changed()
       return { ok: true }
     },

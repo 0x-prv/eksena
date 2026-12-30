@@ -24,7 +24,7 @@ async function post(url, data) {
   if (!r.ok) throw new Error(j.error)
   return j
 }
-const server = new McpServer({ name: 'eksena', version: '0.1.0' }, {
+const server = new McpServer({ name: 'eksena', version: "0.2.0" }, {
   instructions: `Eksena is a video editor on the user's computer. You build videos in it as code scenes while the user watches at ${BASE}. Call get_guide before writing the first scene. Tell the user to open ${BASE} so they can watch.`,
 })
 const text = v => ({ content: [{ type: 'text', text: typeof v === 'string' ? v : JSON.stringify(v, null, 1) }] })

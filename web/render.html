@@ -5,8 +5,10 @@
 import { Player } from './player.js'
 window.sceneErrors = []
 const player = new Player(document.getElementById('stage'), { onError: (id, m) => { const s = `${id}: ${m}`; if (!sceneErrors.includes(s) && sceneErrors.length < 20) sceneErrors.push(s) } })
-const id = new URLSearchParams(location.search).get('project')
-await player.setProject(await (await fetch(`/p/${encodeURIComponent(id)}/project`)).json())
+const q = new URLSearchParams(location.search), only = q.get('only')
+const project = await (await fetch(`/p/${encodeURIComponent(q.get('project'))}/project`)).json()
+if (only) project.scenes = project.scenes.filter(s => only.split(',').includes(s.id))
+await player.setProject(project)
 window.seekTo = t => player.seek(t)
 window.playerReady = true
 </script>

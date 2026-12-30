@@ -15,33 +15,42 @@
   <button id="export" class="primary">Export MP4</button>
 </header>
 <main>
-  <aside>
+  <aside id="left">
     <nav role="tablist">
-      <button role="tab" data-tab="activity" aria-selected="true">Activity</button>
-      <button role="tab" data-tab="code" aria-selected="false">Code</button>
+      <button role="tab" data-tab="scenes" aria-selected="true">Scenes</button>
       <button role="tab" data-tab="assets" aria-selected="false">Assets</button>
     </nav>
-    <section id="activity"></section>
-    <section id="code" hidden><div id="codename"></div><pre id="codetext" tabindex="0"></pre></section>
+    <section id="scenes"></section>
     <section id="assets" hidden></section>
   </aside>
   <div id="view">
-    <div id="fit"><div id="stage"></div></div>
+    <div id="fit"><div id="stage"></div>
+      <div id="curtain" hidden><button id="go"><kbd>Enter ↵</kbd><span>to watch it being built</span></button></div>
+    </div>
     <div id="empty" hidden></div>
     <div id="problem" role="alert" hidden></div>
+    <button id="leave" hidden>Back to the editor (Esc)</button>
   </div>
+  <aside id="right">
+    <h2 id="codename">Code</h2><pre id="codetext" tabindex="0"></pre>
+    <h2>Activity</h2><section id="activity"></section>
+  </aside>
 </main>
 <footer>
   <div id="bar">
     <button id="home" class="icon" aria-label="Go to start"><svg viewBox="0 0 16 16"><path d="M3 3h2v10H3zM13 3v10L6 8z"/></svg></button>
     <button id="play" class="icon big" aria-label="Play"></button>
     <output id="clock"></output>
+    <button id="mute" class="icon" aria-label="Mute"></button>
+    <button id="replay">Replay build</button>
+    <button id="full">Full screen</button>
     <span class="grow"></span>
     <label><input type="checkbox" id="follow" checked> Follow Claude</label>
     <span id="spec"></span>
   </div>
   <div id="timeline"><div id="names"></div><div id="lanes"><div id="ruler"></div><div id="rows"></div><div id="head"></div></div></div>
 </footer>
+<canvas id="crew" aria-hidden="true"></canvas>
 <dialog id="connect">
   <h2>Connect Claude</h2>
   <p>Claude works in this editor through your own Claude account. You only set this up once.</p>

@@ -20,6 +20,22 @@ npm start
 
 Bubukas ang editor sa http://127.0.0.1:4321. Pindutin ang **Connect Claude** at sundin ang nakasulat. Pagkatapos, sabihin kay Claude: "Gamitin mo ang Eksena at gawan ako ng 10 segundong video tungkol sa kapihan ko."
 
+## Replay at full screen
+- **Replay build** (o `R`), tapos `Enter`: panoorin ang crew na binubuo ang video, at magpe-play ito nang full screen pagkatapos.
+- **Full screen** (o `F`): ang tapos na video lang.
+- `Esc` para bumalik, `Space` para mag-play o mag-pause.
+
+## Pag-update
+```bash
+git pull
+```
+
+```bash
+npm install
+```
+
+Isara ang lumang takbo ng Eksena bago ito buksan ulit.
+
 ## Nasaan ang mga gawa ko?
 Nasa folder na `Eksena` sa home folder mo. Bawat project ay may `scenes`, `assets` at `exports` (nandito ang mga MP4).
 
@@ -31,7 +47,7 @@ Nasa folder na `Eksena` sa home folder mo. Bawat project ay may `scenes`, `asset
 - `src/ops.js`: lahat ng puwedeng gawin sa project
 - `src/render.js`: preview pictures at MP4 export
 - `src/guide.js`: ang itinuturo kay Claude tungkol sa paggawa ng eksena
-- `web/`: ang editor
+- `web/`: ang editor (`crew.js` ang mga cursor at light trails)
 - `demo/`: ang sample video at ang gumawa ng music nito
 
 Mga test: `npm test`

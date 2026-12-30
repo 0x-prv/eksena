@@ -27,7 +27,7 @@ async function findFfmpeg() {
 }
 
 let browser, idle, users = 0
-async function withPage(origin, proj, scale, work) {
+async function withPage(origin, proj, scale, work, only = '') {
   clearTimeout(idle); users++
   let page
   try {
@@ -42,7 +42,7 @@ async function withPage(origin, proj, scale, work) {
     }).then(b => { b.on('disconnected', () => { browser = null }); return b }, e => { browser = null; throw e })
     page = await (await browser).newPage()
     await page.setViewport({ width: proj.width, height: proj.height, deviceScaleFactor: scale })
-    await page.goto(`${origin}/render.html?project=${proj.id}`)
+    await page.goto(`${origin}/render.html?project=${proj.id}&only=${only}`)
     await page.waitForFunction('window.playerReady', { timeout: 60000 })
     return await work(page)
   } finally {
@@ -60,6 +60,28 @@ export const stills = (origin, proj, times) => withPage(origin, proj, Math.min(1
   }
   return { images, errors: await page.evaluate(() => window.sceneErrors) }
 })
+
+// Small pictures of scenes, kept until the scene changes.
+const making = new Map()
+export async function thumb(origin, proj, id) {
+  const file = s => store.dir(proj.id, 'thumbs', `${s.id}-${s.rev}.jpg`), scene = proj.scenes.find(s => s.id === id)
+  if (!scene) throw new Error(`No scene "${id}".`)
+  while (making.has(proj.id)) await making.get(proj.id).catch(() => {})
+  if (fs.existsSync(file(scene))) return path.basename(file(scene))
+  const todo = proj.scenes.filter(s => !fs.existsSync(file(s)))
+  const job = withPage(origin, proj, 360 / Math.max(proj.width, proj.height), async page => {
+    fs.mkdirSync(store.dir(proj.id, 'thumbs'), { recursive: true })
+    let t = 0
+    for (const s of todo) {
+      await page.evaluate(t => window.seekTo(t), t + s.duration * .6); t += s.duration
+      const shot = await page.screenshot({ type: 'jpeg', quality: 80 })
+      store.clearThumbs(proj.id, s.id); fs.writeFileSync(file(s), shot)
+    }
+  }, todo.map(s => s.id).join(','))
+  making.set(proj.id, job)
+  try { await job } finally { making.delete(proj.id) }
+  return path.basename(file(scene))
+}
 
 export async function exportVideo(origin, proj, { signal, onProgress }) {
   const ffmpeg = await findFfmpeg()

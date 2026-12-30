@@ -52,6 +52,11 @@ export const readScene = (p, id) => fs.readFileSync(dir(p, 'scenes', `${checkId(
 export const writeScene = (p, id, html) => writeSafe(dir(p, 'scenes', `${checkId(id, 'scene id')}.html`), html)
 export const deleteScene = (p, id) => fs.rmSync(dir(p, 'scenes', `${checkId(id, 'scene id')}.html`), { force: true })
 
+export function clearThumbs(p, id) {
+  const d = dir(p, 'thumbs')
+  if (fs.existsSync(d)) for (const f of fs.readdirSync(d)) if (f.replace(/-\d+\.jpg$/, '') === id) fs.rmSync(path.join(d, f), { force: true })
+}
+
 export function assetName(name) {
   const ext = extOf(name)
   if (!ASSET_TYPES[ext]) throw new Error(`Unsupported file type ".${ext}". Allowed: ${Object.keys(ASSET_TYPES).join(', ')}.`)

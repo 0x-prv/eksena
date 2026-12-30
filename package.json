@@ -1,6 +1,6 @@
 {
   "name": "eksena",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "A video editor that Claude can drive: every scene is code, and you watch it being built.",
   "type": "module",

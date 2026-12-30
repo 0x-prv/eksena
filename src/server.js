@@ -4,7 +4,7 @@ import path from 'node:path'
 import { spawn } from 'node:child_process'
 import * as store from './store.js'
 import { makeOps } from './ops.js'
-import { close as closeRender } from './render.js'
+import { close as closeRender, thumb } from './render.js'
 
 const PORT = Number(process.env.EKSENA_PORT || 4321)
 const origin = () => `http://127.0.0.1:${PORT}`
@@ -78,6 +78,7 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(200, sceneHeaders())
       return res.end(/<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, h => h + tag) : `<!doctype html><head>${tag}</head>${html}`)
     }
+    if ((m = /^\/p\/([^/]+)\/([^/]+)\.thumb$/.exec(p))) return sendFile(req, res, store.dir(m[1], 'thumbs'), await thumb(origin(), store.load(m[1]), m[2]))
     if ((m = /^\/p\/([^/]+)\/assets\/([^/]+)$/.exec(p))) return sendFile(req, res, store.dir(m[1], 'assets'), m[2], { ...cors, 'content-security-policy': "script-src 'none'" })
     if ((m = /^\/p\/([^/]+)\/exports\/([^/]+)$/.exec(p))) return sendFile(req, res, store.dir(m[1], 'exports'), m[2], { 'content-disposition': `attachment; filename="${m[2].replace(/[^\w.-]/g, '')}"` })
     if ((m = /^\/lib\/three\/(.+)$/.exec(p))) return sendFile(req, res, path.join(store.APP, 'node_modules/three/build'), m[1], cors)
